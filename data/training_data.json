@@ -1,0 +1,92 @@
+{
+  "intents": [
+    {
+      "tag": "greeting",
+      "patterns": ["hello", "hi", "hey", "good morning", "good afternoon", "good evening", "howdy", "what's up", "greetings"],
+      "responses": ["Hello! Welcome to ShopBot support. How can I help you today?", "Hi there! I'm here to help. What can I assist you with?", "Hey! Great to see you. What do you need help with today?"]
+    },
+    {
+      "tag": "goodbye",
+      "patterns": ["bye", "goodbye", "see you", "take care", "quit", "exit", "that's all", "thanks bye", "thank you bye"],
+      "responses": ["Goodbye! Have a great shopping experience!", "Take care! Come back if you need anything.", "Thanks for reaching out. Goodbye!"]
+    },
+    {
+      "tag": "thanks",
+      "patterns": ["thanks", "thank you", "that helped", "great help", "appreciate it", "cheers", "awesome thanks"],
+      "responses": ["You're welcome! Is there anything else I can help with?", "Happy to help! Anything else?", "Glad I could assist! Let me know if you need more help."]
+    },
+    {
+      "tag": "order_status",
+      "patterns": ["where is my order", "order status", "track my order", "where is my package", "when will my order arrive", "order tracking", "check my order", "my order hasn't arrived", "order not delivered"],
+      "responses": ["To check your order status, please provide your order number and I'll look it up for you.", "I can help track your order. Please share your order ID (e.g. ORD-12345) and I'll check it right away.", "Sure! Please provide your order number and registered email so I can track it for you."]
+    },
+    {
+      "tag": "return_policy",
+      "patterns": ["return policy", "how to return", "can I return", "return my item", "refund policy", "want a refund", "return process", "how do returns work", "damaged item return"],
+      "responses": ["Our return policy allows returns within 30 days of purchase for unused items in original packaging. To start a return, go to My Orders > Select Item > Request Return.", "You can return most items within 30 days. Items must be unused and in original condition. Visit your order history to initiate a return.", "Returns are easy! You have 30 days from delivery. Just go to your account, find the order, and click 'Return Item'. Refunds are processed within 5-7 business days."]
+    },
+    {
+      "tag": "payment",
+      "patterns": ["payment methods", "how to pay", "accepted payments", "can I pay with", "payment options", "do you accept", "credit card", "mpesa", "payment failed", "transaction failed"],
+      "responses": ["We accept M-Pesa, Visa, Mastercard, and bank transfers. All transactions are secured with SSL encryption.", "Payment options include M-Pesa, credit/debit cards (Visa & Mastercard), and direct bank transfers. Need help with a specific payment issue?", "We support multiple payment methods: M-Pesa, credit cards, and bank transfers. If your payment failed, please check your card details or try M-Pesa as an alternative."]
+    },
+    {
+      "tag": "shipping",
+      "patterns": ["shipping time", "delivery time", "how long delivery", "shipping cost", "free shipping", "express delivery", "when will it arrive", "delivery options", "shipping options"],
+      "responses": ["Standard delivery takes 3-5 business days. Express delivery (1-2 days) is available for an additional fee. Orders above KSh 2,000 qualify for free standard shipping.", "Delivery times: Standard 3-5 days (free over KSh 2,000), Express 1-2 days (KSh 300), Same-day available in Nairobi (KSh 500).", "We offer standard, express, and same-day delivery in select areas. Standard shipping is free for orders over KSh 2,000!"]
+    },
+    {
+      "tag": "account",
+      "patterns": ["forgot password", "reset password", "can't login", "account locked", "create account", "register", "sign up", "account problem", "login issue"],
+      "responses": ["To reset your password, click 'Forgot Password' on the login page. You'll receive a reset link via email within 2 minutes.", "If you can't log in, try resetting your password via email. If your account is locked, contact us with your registered email and we'll unlock it.", "Account issues? I can help! For password resets, use the 'Forgot Password' link. For other account problems, please provide your registered email."]
+    },
+    {
+      "tag": "product_inquiry",
+      "patterns": ["do you have", "is this available", "product availability", "in stock", "out of stock", "when will it be back", "product information", "tell me about", "specifications"],
+      "responses": ["I can check product availability for you! Please share the product name or ID.", "For specific product information, please share the product name and I'll look it up. You can also use the search bar on our website.", "Happy to help with product queries! What product are you looking for?"]
+    },
+    {
+      "tag": "cancel_order",
+      "patterns": ["cancel my order", "want to cancel", "cancel order", "stop my order", "order cancellation"],
+      "responses": ["Orders can be cancelled within 1 hour of placing them. Go to My Orders > Select Order > Cancel Order. If it's past 1 hour, the order may already be processing.", "To cancel an order, visit My Orders and select 'Cancel'. Orders that have already shipped cannot be cancelled but can be returned upon delivery.", "I can help with cancellations. Please note orders can only be cancelled before dispatch. Go to My Orders to check if cancellation is still available."]
+    },
+    {
+      "tag": "complaint",
+      "patterns": ["complaint", "unhappy", "not satisfied", "bad experience", "wrong item", "broken item", "defective", "poor quality", "I am angry", "this is unacceptable", "terrible service"],
+      "responses": ["I'm really sorry to hear about your experience. Your satisfaction matters to us. Please describe the issue and I'll escalate it immediately to our support team.", "I sincerely apologize for the inconvenience. Please share your order number and details of the problem so I can resolve this for you right away.", "I understand your frustration and I'm sorry. Let me help fix this. Could you share your order number so I can investigate and find the best solution?"]
+    },
+    {
+      "tag": "discount_promo",
+      "patterns": ["discount", "promo code", "coupon", "sale", "offer", "deal", "voucher", "apply coupon", "how to use promo"],
+      "responses": ["Current promotions: Use code WELCOME10 for 10% off your first order! Codes are entered at checkout under 'Apply Promo Code'.", "We have exciting offers! Check the Deals section on our website. You can also subscribe to our newsletter for exclusive promo codes.", "To apply a promo code, go to your cart, click 'Apply Coupon' and enter the code. Our current offer: SAVE20 for 20% off orders above KSh 3,000."]
+    },
+    {
+      "tag": "human_agent",
+      "patterns": ["speak to human", "talk to agent", "human support", "real person", "live agent", "customer service", "escalate", "supervisor"],
+      "responses": ["I'll connect you to a human agent. Please note our agents are available Monday-Friday 8AM-6PM EAT. Your estimated wait time is 5 minutes.", "Connecting you to a live agent. In the meantime, is there anything else I can help you with? Live support hours: Mon-Fri 8AM-6PM EAT.", "Sure! I'll escalate this to our human support team. Reference number: #SUP-2024. An agent will contact you within 24 hours."]
+    },
+    {
+      "tag": "contact_info",
+      "patterns": ["contact", "email", "phone number", "call", "reach you", "how to contact", "support email", "helpline"],
+      "responses": ["You can reach us at: Email: support@shopbot.co.ke | Phone: 0800-SHOPBOT (free) | WhatsApp: +254 700 000 000 | Hours: Mon-Fri 8AM-6PM EAT", "Our contact details: Email support@shopbot.co.ke, Call 0800-SHOPBOT (toll-free), or WhatsApp +254 700 000 000. We respond within 2 hours.", "Contact us anytime! support@shopbot.co.ke | 0800-SHOPBOT | WhatsApp +254 700 000 000. Live chat is also available on our website."]
+    },
+    {
+      "tag": "product_catalog_query",
+      "patterns": [
+        "check availability for",
+        "do you have in stock",
+        "is available",
+        "specs for",
+        "tell me about the product",
+        "how much is the",
+        "price of",
+        "details for"
+      ],
+      "responses": [
+        "I'm checking our live catalog for that product... one moment.",
+        "Let me look up the exact specs and price for you.",
+        "Searching our inventory for information on that item..."
+      ]
+    }
+  ]
+}

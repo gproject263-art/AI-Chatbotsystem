@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ShopBot – AI Customer Support</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+/* ═══════════════════════════════════════════════════════════
+   CSS VARIABLES & RESET
+═══════════════════════════════════════════════════════════ */
+:root {
+  --bg: #0d0d0d;
+  --surface: #161616;
+  --surface2: #1e1e1e;
+  --border: #2a2a2a;
+  --text: #f0ede8;
+  --text-dim: #6b6b6b;
+  --text-mid: #a0a0a0;
+  --accent: #ff6b2b;
+  --accent-dim: rgba(255,107,43,0.12);
+  --accent2: #ffd166;
+  --bot-bubble: #1a1a1a;
+  --user-bubble: #ff6b2b;
+  --success: #2dd4a0;
+  --warning: #ffd166;
+  --error: #ff5555;
+  --font-head: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --radius: 16px;
+  --shadow: 0 8px 40px rgba(0,0,0,0.5);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; font-family: var(--font-body); background: var(--bg); color: var(--text); overflow: hidden; }
+
+/* ═══════════════════════════════════════════════════════════
+   LAYOUT
+═══════════════════════════════════════════════════════════ */
+.app {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  grid-template-rows: 56px 1fr;
+  height: 100vh;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TOPBAR
+═══════════════════════════════════════════════════════════ */
+.topbar {
+  grid-column: 1 / -1;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.5rem;
+  position: relative;
+  z-index: 100;
+}
+.topbar-left { display: flex; align-items: center; gap: .8rem; }
+.logo { font-family: var(--font-head); font-weight: 800; font-size: 1.2rem; letter-spacing: -.02em; }
+.logo span { color: var(--accent); }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); box-shadow: 0 0 8px var(--success); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+.status-text { font-size: .72rem; font-family: var(--font-mono); color: var(--text-mid); letter-spacing: .08em; }
+.topbar-right { display: flex; align-items: center; gap: .6rem; }
+.tag { font-family: var(--font-mono); font-size: .65rem; letter-spacing: .1em; text-transform: uppercase; padding: .2rem .6rem; border: 1px solid var(--border); border-radius: 20px; color: var(--text-dim); }
+.btn-sm { font-family: var(--font-mono); font-size: .7rem; padding: .3rem .8rem; border-radius: 6px; border: 1px solid var(--accent); color: var(--accent); background: transparent; cursor: pointer; transition: all .2s; letter-spacing: .05em; }
+.btn-sm:hover { background: var(--accent); color: #fff; }
+.btn-sm.active-btn { background: var(--accent); color: #fff; }
+
+/* ═══════════════════════════════════════════════════════════
+   SIDEBAR
+═══════════════════════════════════════════════════════════ */
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.sidebar-section { padding: 1rem 1rem .5rem; }
+.sidebar-label { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .15em; text-transform: uppercase; color: var(--text-dim); margin-bottom: .6rem; }
+.nav-item { display: flex; align-items: center; gap: .7rem; padding: .55rem .8rem; border-radius: 8px; cursor: pointer; transition: all .15s; font-size: .88rem; color: var(--text-mid); margin-bottom: 2px; }
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: var(--accent-dim); color: var(--accent); }
+.nav-icon { width: 16px; text-align: center; font-size: .9rem; flex-shrink: 0; }
+.quick-prompts { padding: .5rem 1rem; flex: 1; overflow-y: auto; }
+.quick-item { font-size: .78rem; color: var(--text-mid); padding: .45rem .7rem; border-radius: 6px; cursor: pointer; border: 1px solid var(--border); margin-bottom: 6px; transition: all .15s; line-height: 1.3; }
+.quick-item:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+.sidebar-footer { padding: .8rem 1rem; border-top: 1px solid var(--border); }
+.user-card { display: flex; align-items: center; gap: .6rem; }
+.avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: .75rem; font-weight: 700; color: #fff; flex-shrink: 0; }
+.user-name { font-size: .82rem; font-weight: 500; }
+.user-role { font-size: .68rem; color: var(--text-dim); font-family: var(--font-mono); }
+
+/* ═══════════════════════════════════════════════════════════
+   MAIN AREA
+═══════════════════════════════════════════════════════════ */
+.main { display: flex; flex-direction: column; overflow: hidden; position: relative; }
+
+/* Chat View */
+.chat-view { display: flex; flex-direction: column; height: 100%; }
+.chat-header { padding: 1rem 1.5rem .8rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.chat-title { font-family: var(--font-head); font-size: 1rem; font-weight: 700; }
+.chat-subtitle { font-size: .75rem; color: var(--text-dim); margin-top: 2px; }
+.session-id { font-family: var(--font-mono); font-size: .62rem; color: var(--text-dim); }
+
+.messages-area { flex: 1; overflow-y: auto; padding: 1.2rem 1.5rem; display: flex; flex-direction: column; gap: .8rem; scroll-behavior: smooth; }
+.messages-area::-webkit-scrollbar { width: 4px; }
+.messages-area::-webkit-scrollbar-track { background: transparent; }
+.messages-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* Messages */
+.message { display: flex; gap: .7rem; animation: slideIn .2s ease-out; max-width: 80%; }
+@keyframes slideIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+.message.user { align-self: flex-end; flex-direction: row-reverse; }
+.message.bot { align-self: flex-start; }
+.msg-avatar { width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: .7rem; font-weight: 700; margin-top: 2px; }
+.message.bot .msg-avatar { background: var(--accent); color: #fff; }
+.message.user .msg-avatar { background: var(--surface2); color: var(--text-mid); border: 1px solid var(--border); }
+.bubble { padding: .7rem 1rem; border-radius: 12px; font-size: .88rem; line-height: 1.55; position: relative; }
+.message.bot .bubble { background: var(--bot-bubble); border: 1px solid var(--border); border-top-left-radius: 4px; color: var(--text); }
+.message.user .bubble { background: var(--user-bubble); border-top-right-radius: 4px; color: #fff; }
+.bubble strong { font-weight: 600; }
+.msg-meta { font-size: .62rem; color: var(--text-dim); margin-top: 4px; font-family: var(--font-mono); display: flex; gap: .6rem; align-items: center; }
+.intent-badge { background: var(--surface2); border: 1px solid var(--border); padding: .1rem .4rem; border-radius: 4px; color: var(--accent); font-size: .6rem; }
+.confidence-bar { height: 2px; border-radius: 1px; background: var(--border); width: 40px; overflow: hidden; }
+.confidence-fill { height: 100%; background: var(--success); transition: width .3s; }
+
+/* Welcome message */
+.welcome-banner { text-align: center; padding: 2rem 1rem; }
+.welcome-banner h2 { font-family: var(--font-head); font-size: 1.5rem; font-weight: 800; margin-bottom: .5rem; }
+.welcome-banner h2 span { color: var(--accent); }
+.welcome-banner p { font-size: .88rem; color: var(--text-mid); max-width: 380px; margin: 0 auto 1.2rem; line-height: 1.6; }
+.topic-chips { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: center; }
+.chip { font-size: .76rem; padding: .3rem .7rem; border-radius: 20px; border: 1px solid var(--border); color: var(--text-mid); cursor: pointer; transition: all .15s; }
+.chip:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+
+/* Typing indicator */
+.typing-indicator { display: none; align-items: center; gap: .7rem; padding: .2rem 0; }
+.typing-indicator.visible { display: flex; }
+.dots { display: flex; gap: 3px; padding: .5rem .8rem; background: var(--bot-bubble); border: 1px solid var(--border); border-radius: 10px; border-top-left-radius: 4px; }
+.dot { width: 5px; height: 5px; border-radius: 50%; background: var(--text-dim); animation: bounce .9s infinite; }
+.dot:nth-child(2) { animation-delay: .15s; }
+.dot:nth-child(3) { animation-delay: .3s; }
+@keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-5px)} }
+
+/* Input Area */
+.input-area { padding: 1rem 1.5rem; border-top: 1px solid var(--border); flex-shrink: 0; }
+.input-row { display: flex; gap: .6rem; align-items: flex-end; }
+.input-wrap { flex: 1; position: relative; }
+#userInput {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 12px;
+  color: var(--text); font-family: var(--font-body); font-size: .9rem; padding: .7rem 1rem;
+  outline: none; resize: none; max-height: 100px; line-height: 1.5; transition: border-color .2s;
+}
+#userInput:focus { border-color: var(--accent); }
+#userInput::placeholder { color: var(--text-dim); }
+.send-btn {
+  width: 42px; height: 42px; border-radius: 10px; background: var(--accent); border: none;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .2s; flex-shrink: 0;
+}
+.send-btn:hover { background: #ff8c55; transform: scale(1.05); }
+.send-btn svg { width: 16px; height: 16px; fill: #fff; }
+.input-footer { font-size: .68rem; color: var(--text-dim); margin-top: .4rem; font-family: var(--font-mono); }
+
+/* ═══════════════════════════════════════════════════════════
+   ADMIN PANEL
+═══════════════════════════════════════════════════════════ */
+.admin-view { display: none; flex-direction: column; height: 100%; overflow-y: auto; padding: 1.5rem; gap: 1.2rem; }
+.admin-view.active { display: flex; }
+.admin-header { font-family: var(--font-head); font-size: 1.2rem; font-weight: 800; }
+.admin-header span { color: var(--accent); }
+.stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; }
+.stat-label { font-family: var(--font-mono); font-size: .65rem; letter-spacing: .1em; text-transform: uppercase; color: var(--text-dim); margin-bottom: .4rem; }
+.stat-value { font-family: var(--font-head); font-size: 1.8rem; font-weight: 800; color: var(--accent); line-height: 1; }
+.stat-sub { font-size: .72rem; color: var(--text-mid); margin-top: .2rem; }
+.admin-section-title { font-family: var(--font-head); font-size: .95rem; font-weight: 700; margin-bottom: .6rem; }
+.intent-bars { display: flex; flex-direction: column; gap: .4rem; }
+.intent-row { display: flex; align-items: center; gap: .7rem; font-size: .8rem; }
+.intent-name { width: 130px; color: var(--text-mid); font-family: var(--font-mono); font-size: .72rem; flex-shrink: 0; }
+.intent-bar-wrap { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.intent-bar-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width .4s; }
+.intent-count { font-family: var(--font-mono); font-size: .7rem; color: var(--text-dim); width: 24px; text-align: right; }
+.log-table { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.log-row { display: grid; grid-template-columns: 90px 100px 1fr 90px; gap: .5rem; padding: .5rem .8rem; border-bottom: 1px solid var(--border); font-size: .75rem; font-family: var(--font-mono); align-items: center; }
+.log-row:last-child { border-bottom: none; }
+.log-row.header { background: var(--surface2); font-size: .65rem; letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+.log-level { padding: .1rem .4rem; border-radius: 4px; font-size: .65rem; text-align: center; }
+.log-level.INFO { background: rgba(45,212,160,.15); color: var(--success); }
+.log-level.ERROR { background: rgba(255,85,85,.15); color: var(--error); }
+.log-level.WARN { background: rgba(255,209,102,.15); color: var(--warning); }
+.refresh-btn { font-family: var(--font-mono); font-size: .72rem; padding: .3rem .8rem; background: transparent; border: 1px solid var(--border); color: var(--text-mid); border-radius: 6px; cursor: pointer; transition: all .15s; }
+.refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ═══════════════════════════════════════════════════════════
+   AUTH MODAL
+═══════════════════════════════════════════════════════════ */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 1000; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+.modal-overlay.visible { display: flex; }
+.modal { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 2rem; width: 380px; max-width: 90vw; box-shadow: var(--shadow); animation: modalIn .2s ease-out; }
+@keyframes modalIn { from{opacity:0;transform:scale(.95)} to{opacity:1;transform:scale(1)} }
+.modal-title { font-family: var(--font-head); font-size: 1.3rem; font-weight: 800; margin-bottom: .3rem; }
+.modal-sub { font-size: .82rem; color: var(--text-dim); margin-bottom: 1.5rem; }
+.field { margin-bottom: 1rem; }
+.field label { display: block; font-size: .78rem; color: var(--text-mid); margin-bottom: .35rem; font-family: var(--font-mono); letter-spacing: .05em; }
+.field input[type="text"],
+.field input[type="email"],
+.field input[type="password"] {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+  color: var(--text); font-family: var(--font-body); font-size: .88rem; padding: .6rem .9rem; outline: none; transition: border-color .2s;
+}
+.field input:focus { border-color: var(--accent); }
+.consent-row { display: flex; align-items: flex-start; gap: .6rem; font-size: .78rem; color: var(--text-mid); margin-bottom: 1.2rem; }
+.consent-row input[type="checkbox"] { margin-top: 2px; accent-color: var(--accent); }
+.btn-primary { width: 100%; padding: .7rem; background: var(--accent); border: none; border-radius: 8px; color: #fff; font-family: var(--font-head); font-size: .95rem; font-weight: 700; cursor: pointer; transition: all .2s; }
+.btn-primary:hover { background: #ff8c55; }
+.modal-switch { text-align: center; margin-top: 1rem; font-size: .8rem; color: var(--text-dim); }
+.modal-switch a { color: var(--accent); cursor: pointer; text-decoration: none; }
+.modal-close { float: right; background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 1.2rem; line-height: 1; padding: .2rem; }
+.modal-close:hover { color: var(--text); }
+.alert { padding: .5rem .8rem; border-radius: 6px; font-size: .8rem; margin-bottom: .8rem; display: none; }
+.alert.error { background: rgba(255,85,85,.15); color: var(--error); border: 1px solid rgba(255,85,85,.3); display: block; }
+.alert.success { background: rgba(45,212,160,.15); color: var(--success); border: 1px solid rgba(45,212,160,.3); display: block; }
+
+/* ═══════════════════════════════════════════════════════════
+   SCROLLBAR & MISC
+═══════════════════════════════════════════════════════════ */
+.admin-view::-webkit-scrollbar { width: 4px; }
+.admin-view::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+.section-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.2rem; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; margin-bottom: .8rem; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="logo">Shop<span>Bot</span></div>
+      <div class="status-dot"></div>
+      <span class="status-text">AI ONLINE</span>
+    </div>
+    <div class="topbar-right">
+      <span class="tag">NLTK + FastAPI</span>
+      <span class="tag" id="sessionTag">SESSION —</span>
+      <button class="btn-sm" id="loginBtn" onclick="openModal('login')">Login</button>
+      <button class="btn-sm" id="adminBtn" onclick="showAdmin()" style="display:none">Admin</button>
+      <button class="btn-sm" id="logoutBtn" onclick="logout()" style="display:none">Logout</button>
+    </div>
+  </header>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Navigation</div>
+      <div class="nav-item active" id="navChat" onclick="switchView('chat')">
+        <span class="nav-icon">💬</span> Chat Support
+      </div>
+      <div class="nav-item" id="navAdmin" onclick="switchView('admin')" style="display:none">
+        <span class="nav-icon">📊</span> Admin Dashboard
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Quick Queries</div>
+    </div>
+    <div class="quick-prompts" id="quickPrompts">
+      <div class="quick-item" onclick="sendQuick('Where is my order?')">📦 Where is my order?</div>
+      <div class="quick-item" onclick="sendQuick('What is your return policy?')">↩️ Return policy</div>
+      <div class="quick-item" onclick="sendQuick('What payment methods do you accept?')">💳 Payment options</div>
+      <div class="quick-item" onclick="sendQuick('How long does shipping take?')">🚚 Shipping times</div>
+      <div class="quick-item" onclick="sendQuick('I want to cancel my order')">❌ Cancel an order</div>
+      <div class="quick-item" onclick="sendQuick('Do you have any discount codes?')">🏷️ Discounts & promos</div>
+      <div class="quick-item" onclick="sendQuick('I forgot my password')">🔑 Account help</div>
+      <div class="quick-item" onclick="sendQuick('I want to speak to a human agent')">🙋 Human support</div>
+    </div>
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="avatar" id="userAvatar">G</div>
+        <div>
+          <div class="user-name" id="userNameDisplay">Guest User</div>
+          <div class="user-role" id="userRoleDisplay">Not logged in</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- CHAT VIEW -->
+    <div class="chat-view" id="chatView">
+      <div class="chat-header">
+        <div>
+          <div class="chat-title">Customer Support Chat</div>
+          <div class="chat-subtitle">AI-powered · Available 24/7 · Instant responses</div>
+        </div>
+        <div class="session-id" id="sessionDisplay">Session: —</div>
+      </div>
+
+      <div class="messages-area" id="messagesArea">
+        <div class="welcome-banner">
+          <h2>Hello! I'm <span>ShopBot</span> 👋</h2>
+          <p>Your AI-powered customer support assistant. I can help with orders, returns, payments, shipping, and more.</p>
+          <div class="topic-chips">
+            <div class="chip" onclick="sendQuick('Track my order')">📦 Track Order</div>
+            <div class="chip" onclick="sendQuick('Return an item')">↩️ Returns</div>
+            <div class="chip" onclick="sendQuick('Payment issues')">💳 Payments</div>
+            <div class="chip" onclick="sendQuick('Shipping information')">🚚 Shipping</div>
+            <div class="chip" onclick="sendQuick('I have a complaint')">⚠️ Complaint</div>
+          </div>
+        </div>
+
+        <div class="typing-indicator" id="typingIndicator">
+          <div class="msg-avatar" style="background:var(--accent);color:#fff;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;">S</div>
+          <div class="dots">
+            <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="input-area">
+        <div class="input-row">
+          <div class="input-wrap">
+            <textarea id="userInput" placeholder="Type your message... (Press Enter to send)" rows="1"
+              onkeydown="handleKeydown(event)" oninput="autoResize(this)"></textarea>
+          </div>
+          <button class="send-btn" onclick="sendMessage()">
+            <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+          </button>
+        </div>
+        <div class="input-footer">NLP powered by NLTK · Backend: FastAPI Python 3.12 · DB: SQLite</div>
+      </div>
+    </div>
+
+    <!-- ADMIN VIEW -->
+    <div class="admin-view" id="adminView">
+      <div>
+        <div class="admin-header">Admin <span>Dashboard</span></div>
+        <div style="font-size:.8rem;color:var(--text-dim);margin-top:.2rem;">System performance metrics & reporting module</div>
+      </div>
+
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card"><div class="stat-label">Total Sessions</div><div class="stat-value" id="statSessions">—</div><div class="stat-sub">Unique conversations</div></div>
+        <div class="stat-card"><div class="stat-label">Messages Processed</div><div class="stat-value" id="statMessages">—</div><div class="stat-sub">Total interactions</div></div>
+        <div class="stat-card"><div class="stat-label">Avg Response Time</div><div class="stat-value" id="statAvgMs">—</div><div class="stat-sub">milliseconds</div></div>
+        <div class="stat-card"><div class="stat-label">Model Accuracy</div><div class="stat-value" id="statAccuracy">—</div><div class="stat-sub">Training set (%)</div></div>
+        <div class="stat-card"><div class="stat-label">Active Sessions</div><div class="stat-value" id="statActive">—</div><div class="stat-sub">Live right now</div></div>
+        <div class="stat-card"><div class="stat-label">Min Response</div><div class="stat-value" id="statMin">—</div><div class="stat-sub">Best response ms</div></div>
+      </div>
+
+      <div class="section-card">
+        <div class="flex-between">
+          <div class="admin-section-title">Intent Distribution</div>
+          <button class="refresh-btn" onclick="loadAdminStats()">↺ Refresh</button>
+        </div>
+        <div class="intent-bars" id="intentBars">
+          <div style="color:var(--text-dim);font-size:.8rem;">No data yet. Start chatting!</div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="flex-between">
+          <div class="admin-section-title">System Logs</div>
+          <button class="refresh-btn" onclick="loadAdminLogs()">↺ Refresh</button>
+        </div>
+        <div class="log-table">
+          <div class="log-row header">
+            <span>Time</span><span>Module</span><span>Message</span><span>Level</span>
+          </div>
+          <div id="logRows" style="color:var(--text-dim);font-size:.78rem;padding:.6rem .8rem;">Loading...</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="modal-overlay" id="authModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+
+    <!-- Login Form -->
+    <div id="loginForm">
+      <div class="modal-title">Welcome back</div>
+      <div class="modal-sub">Login to your ShopBot account</div>
+      <div class="alert" id="loginAlert"></div>
+      <div class="field"><label>Email</label><input type="email" id="loginEmail" placeholder="you@example.com"/></div>
+      <div class="field"><label>Password</label><input type="password" id="loginPass" placeholder="••••••••"/></div>
+      <button class="btn-primary" onclick="doLogin()">Login</button>
+      <div class="modal-switch">Don't have an account? <a onclick="switchModal('register')">Register</a></div>
+    </div>
+
+    <!-- Register Form -->
+    <div id="registerForm" style="display:none">
+      <div class="modal-title">Create account</div>
+      <div class="modal-sub">Join ShopBot customer support</div>
+      <div class="alert" id="registerAlert"></div>
+      <div class="field"><label>Username</label><input type="text" id="regUsername" placeholder="johndoe"/></div>
+      <div class="field"><label>Email</label><input type="email" id="regEmail" placeholder="you@example.com"/></div>
+      <div class="field"><label>Password</label><input type="password" id="regPass" placeholder="••••••••"/></div>
+      <div class="consent-row">
+        <input type="checkbox" id="consentCheck"/>
+        <label for="consentCheck">I consent to data collection for research purposes. I understand my data will be anonymized and kept confidential.</label>
+      </div>
+      <button class="btn-primary" onclick="doRegister()">Create Account</button>
+      <div class="modal-switch">Already have an account? <a onclick="switchModal('login')">Login</a></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+const API = '';  // Same origin
+let sessionId = generateId();
+let currentUser = null;
+let isAdmin = false;
+
+function generateId() {
+  return 'sess-' + Math.random().toString(36).substr(2,9);
+}
+
+document.getElementById('sessionDisplay').textContent = 'Session: ' + sessionId.substr(0,8);
+document.getElementById('sessionTag').textContent = 'SID:' + sessionId.substr(0,6).toUpperCase();
+
+// ═══════════════════════════════════════════════════════════
+// CHAT
+// ═══════════════════════════════════════════════════════════
+async function sendMessage() {
+  const input = document.getElementById('userInput');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+  input.style.height = 'auto';
+
+  appendMessage('user', msg, null, null);
+  showTyping(true);
+
+  try {
+    const res = await fetch(`${API}/api/chat`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({message: msg, session_id: sessionId})
+    });
+    const data = await res.json();
+    showTyping(false);
+    appendMessage('bot', data.response, data.intent, data.confidence, data.response_time_ms);
+  } catch (e) {
+    showTyping(false);
+    appendMessage('bot', "⚠️ Connection error. Please make sure the backend server is running.", null, null);
+  }
+}
+
+function appendMessage(sender, text, intent, confidence, ms) {
+  const area = document.getElementById('messagesArea');
+  const typing = document.getElementById('typingIndicator');
+
+  const div = document.createElement('div');
+  div.className = `message ${sender}`;
+
+  const avatar = sender === 'bot' ? 'S' : (currentUser ? currentUser[0].toUpperCase() : 'U');
+  const confPct = confidence ? Math.round(confidence * 100) : 0;
+
+  // Format text: bold **text**
+  const formatted = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+  div.innerHTML = `
+    <div class="msg-avatar">${avatar}</div>
+    <div>
+      <div class="bubble">${formatted}</div>
+      ${sender === 'bot' && intent ? `
+      <div class="msg-meta">
+        ${ms ? `${ms}ms` : ''}
+        ${intent ? `<span class="intent-badge">${intent}</span>` : ''}
+        ${confidence ? `<div class="confidence-bar"><div class="confidence-fill" style="width:${confPct}%"></div></div>` : ''}
+      </div>` : ''}
+    </div>`;
+
+  area.insertBefore(div, typing);
+  area.scrollTop = area.scrollHeight;
+}
+
+function sendQuick(text) {
+  document.getElementById('userInput').value = text;
+  sendMessage();
+}
+
+function showTyping(show) {
+  document.getElementById('typingIndicator').className = 'typing-indicator' + (show ? ' visible' : '');
+  if (show) {
+    const area = document.getElementById('messagesArea');
+    area.scrollTop = area.scrollHeight;
+  }
+}
+
+function handleKeydown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+
+// ═══════════════════════════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════════════════════════
+function openModal(type) { switchModal(type); document.getElementById('authModal').classList.add('visible'); }
+function closeModal() { document.getElementById('authModal').classList.remove('visible'); }
+function switchModal(type) {
+  document.getElementById('loginForm').style.display = type === 'login' ? 'block' : 'none';
+  document.getElementById('registerForm').style.display = type === 'register' ? 'block' : 'none';
+  document.getElementById('loginAlert').className = 'alert';
+  document.getElementById('registerAlert').className = 'alert';
+}
+
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value;
+  const pass = document.getElementById('loginPass').value;
+  const alert = document.getElementById('loginAlert');
+  try {
+    const res = await fetch(`${API}/api/auth/login`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({email, password: pass})
+    });
+    const data = await res.json();
+    if (!res.ok) { alert.textContent = data.detail; alert.className = 'alert error'; return; }
+    currentUser = data.username;
+    isAdmin = data.is_admin;
+    sessionId = data.session_id || sessionId;
+    onLogin(data);
+    closeModal();
+  } catch (e) { alert.textContent = 'Connection error.'; alert.className = 'alert error'; }
+}
+
+async function doRegister() {
+  const username = document.getElementById('regUsername').value;
+  const email = document.getElementById('regEmail').value;
+  const pass = document.getElementById('regPass').value;
+  const consent = document.getElementById('consentCheck').checked;
+  const alert = document.getElementById('registerAlert');
+  try {
+    const res = await fetch(`${API}/api/auth/register`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({username, email, password: pass, consent})
+    });
+    const data = await res.json();
+    if (!res.ok) { alert.textContent = data.detail; alert.className = 'alert error'; return; }
+    alert.textContent = 'Account created! Please login.'; alert.className = 'alert success';
+    setTimeout(() => switchModal('login'), 1200);
+  } catch (e) { alert.textContent = 'Connection error.'; alert.className = 'alert error'; }
+}
+
+function onLogin(data) {
+  currentUser = data.username;
+  isAdmin = data.is_admin;
+  document.getElementById('userNameDisplay').textContent = data.username;
+  document.getElementById('userRoleDisplay').textContent = isAdmin ? 'Administrator' : 'Registered User';
+  document.getElementById('userAvatar').textContent = data.username[0].toUpperCase();
+  document.getElementById('loginBtn').style.display = 'none';
+  document.getElementById('logoutBtn').style.display = 'inline-block';
+  if (isAdmin) {
+    document.getElementById('adminBtn').style.display = 'inline-block';
+    document.getElementById('navAdmin').style.display = 'flex';
+  }
+}
+
+function logout() {
+  currentUser = null; isAdmin = false;
+  document.getElementById('userNameDisplay').textContent = 'Guest User';
+  document.getElementById('userRoleDisplay').textContent = 'Not logged in';
+  document.getElementById('userAvatar').textContent = 'G';
+  document.getElementById('loginBtn').style.display = 'inline-block';
+  document.getElementById('logoutBtn').style.display = 'none';
+  document.getElementById('adminBtn').style.display = 'none';
+  document.getElementById('navAdmin').style.display = 'none';
+  switchView('chat');
+}
+
+// ═══════════════════════════════════════════════════════════
+// VIEW SWITCHING
+// ═══════════════════════════════════════════════════════════
+function switchView(view) {
+  document.getElementById('chatView').style.display = view === 'chat' ? 'flex' : 'none';
+  const adminView = document.getElementById('adminView');
+  adminView.className = view === 'admin' ? 'admin-view active' : 'admin-view';
+  document.getElementById('navChat').className = 'nav-item' + (view === 'chat' ? ' active' : '');
+  document.getElementById('navAdmin').className = 'nav-item' + (view === 'admin' ? ' active' : '');
+  if (view === 'admin') { loadAdminStats(); loadAdminLogs(); }
+}
+
+function showAdmin() { switchView('admin'); }
+
+// ═══════════════════════════════════════════════════════════
+// ADMIN
+// ═══════════════════════════════════════════════════════════
+async function loadAdminStats() {
+  try {
+    const res = await fetch(`${API}/api/admin/stats`);
+    const data = await res.json();
+    const p = data.performance;
+    document.getElementById('statSessions').textContent = p.total_sessions;
+    document.getElementById('statMessages').textContent = p.total_messages;
+    document.getElementById('statAvgMs').textContent = p.avg_response_ms + 'ms';
+    document.getElementById('statAccuracy').textContent = p.model_accuracy_pct + '%';
+    document.getElementById('statActive').textContent = data.active_sessions;
+    document.getElementById('statMin').textContent = p.min_response_ms + 'ms';
+
+    // Intent bars
+    const intents = data.intent_distribution;
+    const barsEl = document.getElementById('intentBars');
+    if (intents.length === 0) {
+      barsEl.innerHTML = '<div style="color:var(--text-dim);font-size:.8rem;">No data yet. Start chatting!</div>';
+    } else {
+      const max = Math.max(...intents.map(i => i.count));
+      barsEl.innerHTML = intents.map(i => `
+        <div class="intent-row">
+          <span class="intent-name">${i.intent}</span>
+          <div class="intent-bar-wrap"><div class="intent-bar-fill" style="width:${Math.round(i.count/max*100)}%"></div></div>
+          <span class="intent-count">${i.count}</span>
+        </div>`).join('');
+    }
+  } catch(e) { console.error('Stats load failed:', e); }
+}
+
+async function loadAdminLogs() {
+  try {
+    const res = await fetch(`${API}/api/admin/logs?limit=20`);
+    const data = await res.json();
+    const rows = document.getElementById('logRows');
+    if (!data.logs.length) { rows.innerHTML = '<div style="padding:.5rem;color:var(--text-dim);">No logs yet.</div>'; return; }
+    rows.innerHTML = data.logs.map(l => {
+      const t = l.timestamp ? l.timestamp.split('T')[1]?.substr(0,8) || l.timestamp.substr(11,8) : '—';
+      const msg = l.message.length > 45 ? l.message.substr(0,45) + '…' : l.message;
+      return `<div class="log-row">
+        <span>${t}</span>
+        <span style="color:var(--text-mid)">${l.module}</span>
+        <span style="color:var(--text)">${msg}</span>
+        <span><span class="log-level ${l.log_level}">${l.log_level}</span></span>
+      </div>`;
+    }).join('');
+  } catch(e) { console.error('Logs load failed:', e); }
+}
+
+// Auto-refresh admin stats every 10s when on admin view
+setInterval(() => {
+  if (document.getElementById('adminView').classList.contains('active')) {
+    loadAdminStats();
+  }
+}, 10000);
+</script>
+</body>
+</html>
